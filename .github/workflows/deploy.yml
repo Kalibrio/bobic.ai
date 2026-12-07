@@ -1,0 +1,18 @@
+# Deploy bobic.ai to S3 + CloudFront on every push to main.
+# 2026-12-07: GitHub OIDC role (no stored AWS keys). The Kalibrio web box no longer
+# deploys this site (Ted review: keep Trumble's box away from Bobic).
+name: deploy
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { id-token: write, contents: read }
+concurrency: { group: deploy, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "arn:aws:iam::680836846027:role/deploy-bobic-ai", aws-region: eu-west-1 }
+      - run: aws s3 sync . s3://web-bobic.ai --delete --only-show-errors --exclude ".git/*" --exclude ".github/*" --exclude CNAME --exclude .nojekyll
+      - run: aws cloudfront create-invalidation --distribution-id EQRW16YN1D10A --paths '/*' >/dev/null
